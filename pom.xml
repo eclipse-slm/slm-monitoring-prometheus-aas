@@ -20,8 +20,8 @@
 
 		<spring.boot.version>4.1.1</spring.boot.version>
 		<spring-cloud.version>2025.1.2</spring-cloud.version>
-		<basyx.version>2.0.0-milestone-15</basyx.version>
-		<springdoc.version>2.8.5</springdoc.version>
+		<aas.sdk.version>1.1.0-SNAPSHOT</aas.sdk.version>
+		<springdoc.version>3.2.1</springdoc.version>
 
 		<docker.image.skip>false</docker.image.skip>
 		<docker.image.registry>ghcr.io/eclipse-slm</docker.image.registry>
@@ -30,9 +30,9 @@
 
 	<repositories>
 		<repository>
-			<id>sonatype.snapshots</id>
-			<name>Sonatype Snapshot Repository</name>
-			<url>https://oss.sonatype.org/content/repositories/snapshots</url>
+			<id>central-snapshots</id>
+			<name>Maven Central Snapshots</name>
+			<url>https://central.sonatype.com/repository/maven-snapshots/</url>
 			<releases>
 				<enabled>false</enabled>
 			</releases>
@@ -44,6 +44,14 @@
 
 	<dependencyManagement>
 		<dependencies>
+			<!-- AAS SDK -->
+			<dependency>
+				<groupId>org.eclipse.slm</groupId>
+				<artifactId>aas.bom</artifactId>
+				<version>${aas.sdk.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
 			<!-- Spring -->
 			<dependency>
 				<groupId>org.springframework.boot</groupId>
@@ -86,16 +94,17 @@
 			<version>${springdoc.version}</version>
 		</dependency>
 
-		<!-- BaSyx !-->
+		<!-- AAS SDK !-->
 		<dependency>
-			<groupId>org.eclipse.digitaltwin.basyx</groupId>
-			<artifactId>basyx.submodelrepository-core</artifactId>
-			<version>${basyx.version}</version>
+			<groupId>org.eclipse.slm</groupId>
+			<artifactId>aas.server.spring</artifactId>
 		</dependency>
+
+		<!-- Test !-->
 		<dependency>
-			<groupId>org.eclipse.digitaltwin.basyx</groupId>
-			<artifactId>basyx.submodelrepository-http</artifactId>
-			<version>${basyx.version}</version>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
 		</dependency>
 	</dependencies>
 

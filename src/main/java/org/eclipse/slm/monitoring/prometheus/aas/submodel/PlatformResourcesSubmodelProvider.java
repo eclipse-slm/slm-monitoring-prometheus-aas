@@ -3,12 +3,13 @@ package org.eclipse.slm.monitoring.prometheus.aas.submodel;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
-import org.eclipse.digitaltwin.basyx.submodelservice.SubmodelService;
+import org.eclipse.slm.aas.server.core.provider.RequestContext;
+import org.eclipse.slm.aas.server.core.provider.TypedSubmodelProvider;
 import org.eclipse.slm.monitoring.prometheus.aas.query.RangeVectorResult;
 import org.eclipse.slm.monitoring.prometheus.aas.query.VectorResult;
-import org.eclipse.slm.monitoring.prometheus.aas.exceptions.SubmodelNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
@@ -18,28 +19,57 @@ import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
+/**
+ * Serves the PlatformResources submodel of any resource, generated from the metrics Prometheus holds for it. The
+ * submodel id is {@code PlatformResources-<resourceId>}.
+ */
 @Component
-public class PlatformResourcesSubmodelFactory {
+public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<String> {
 
-    private final static Logger LOG = LoggerFactory.getLogger(PlatformResourcesSubmodelFactory.class);
+    public static final String ID_PREFIX = "PlatformResources-";
+
+    private final static Logger LOG = LoggerFactory.getLogger(PlatformResourcesSubmodelProvider.class);
 
     private final String prometheusHost;
     private final int prometheusPort;
+    private final RestTemplate restTemplate;
 
-    PlatformResourcesSubmodelFactory(
+    @Autowired
+    PlatformResourcesSubmodelProvider(
             @Value("${prometheus.host}") String prometheusHost,
             @Value("${prometheus.port}") int prometheusPort) {
-        this.prometheusHost = prometheusHost;
-        this.prometheusPort = prometheusPort;
+        this(prometheusHost, prometheusPort, new RestTemplate());
     }
 
-    public Submodel createSubmodel(String resourceId) {
+    PlatformResourcesSubmodelProvider(String prometheusHost, int prometheusPort, RestTemplate restTemplate) {
+        super(ID_PREFIX);
+        this.prometheusHost = prometheusHost;
+        this.prometheusPort = prometheusPort;
+        this.restTemplate = restTemplate;
+    }
+
+    @Override
+    protected Optional<String> parseKey(String resourceId) {
+        return resourceId.isBlank() ? Optional.empty() : Optional.of(resourceId);
+    }
+
+    @Override
+    protected String formatKey(String resourceId) {
+        return resourceId;
+    }
+
+    @Override
+    protected Optional<Submodel> generate(String resourceId, RequestContext ctx) {
+        return Optional.of(createSubmodel(resourceId));
+    }
+
+    Submodel createSubmodel(String resourceId) {
         var objectMapper = new ObjectMapper();
-        var submodel = new PlatformResourcesSubmodel("PlatformResources-" + resourceId);
+        var submodel = new PlatformResourcesSubmodel(submodelId(resourceId));
 
         try {
-            var restTemplate = new RestTemplate();
             var queryUrl = new URI("http", null, prometheusHost, prometheusPort, "/api/v1/query", "query={resource_id=\"" + resourceId + "\"}", null);
             var result = restTemplate.getForObject(queryUrl, VectorResult.class);
 
@@ -96,12 +126,5 @@ public class PlatformResourcesSubmodelFactory {
         } catch (URISyntaxException e) {
             throw new RuntimeException(e);
         }
-    }
-
-    public SubmodelService getSubmodelService(String resourceId) {
-        var submodel = this.createSubmodel(resourceId);
-        var submodelService = new PlatformResourcesSubmodelService(submodel);
-
-        return submodelService;
     }
 }
