@@ -3,14 +3,19 @@ package org.eclipse.slm.monitoring.prometheus.aas.submodel;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
-import org.eclipse.digitaltwin.basyx.submodelservice.SubmodelService;
+import org.eclipse.slm.aas.core.paging.Page;
+import org.eclipse.slm.aas.core.paging.PageRequest;
+import org.eclipse.slm.aas.server.core.provider.RequestContext;
+import org.eclipse.slm.aas.server.core.provider.SubmodelFilter;
+import org.eclipse.slm.aas.server.core.provider.TypedSubmodelProvider;
 import org.eclipse.slm.monitoring.prometheus.aas.query.RangeVectorResult;
 import org.eclipse.slm.monitoring.prometheus.aas.query.VectorResult;
-import org.eclipse.slm.monitoring.prometheus.aas.exceptions.SubmodelNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.net.URI;
@@ -18,34 +23,107 @@ import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
+/**
+ * Serves the PlatformResources submodel of the resources Prometheus holds metrics for, generated from these metrics.
+ * The submodel id is {@code PlatformResources-<resourceId>}. A resource without metrics has no submodel (404) and is
+ * not listed.
+ */
 @Component
-public class PlatformResourcesSubmodelFactory {
+public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<String> {
 
-    private final static Logger LOG = LoggerFactory.getLogger(PlatformResourcesSubmodelFactory.class);
+    public static final String ID_PREFIX = "PlatformResources-";
+
+    private final static Logger LOG = LoggerFactory.getLogger(PlatformResourcesSubmodelProvider.class);
 
     private final String prometheusHost;
     private final int prometheusPort;
+    private final RestTemplate restTemplate;
 
-    PlatformResourcesSubmodelFactory(
+    @Autowired
+    PlatformResourcesSubmodelProvider(
             @Value("${prometheus.host}") String prometheusHost,
             @Value("${prometheus.port}") int prometheusPort) {
-        this.prometheusHost = prometheusHost;
-        this.prometheusPort = prometheusPort;
+        this(prometheusHost, prometheusPort, new RestTemplate());
     }
 
-    public Submodel createSubmodel(String resourceId) {
+    PlatformResourcesSubmodelProvider(String prometheusHost, int prometheusPort, RestTemplate restTemplate) {
+        super(ID_PREFIX);
+        this.prometheusHost = prometheusHost;
+        this.prometheusPort = prometheusPort;
+        this.restTemplate = restTemplate;
+    }
+
+    @Override
+    protected Optional<String> parseKey(String resourceId) {
+        // Resource ids are UUIDs; anything else is not this provider's id (and never reaches the PromQL query)
+        try {
+            var uuid = UUID.fromString(resourceId);
+            return uuid.toString().equalsIgnoreCase(resourceId) ? Optional.of(uuid.toString()) : Optional.empty();
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    @Override
+    protected String formatKey(String resourceId) {
+        return resourceId;
+    }
+
+    @Override
+    protected Optional<Submodel> generate(String resourceId, RequestContext ctx) {
+        return createSubmodel(resourceId);
+    }
+
+    /** All resources that have a {@code resource_id} label in Prometheus (valid resource ids only). */
+    @Override
+    public Page<Submodel> listSubmodels(SubmodelFilter filter, PageRequest page, RequestContext ctx) {
+        List<String> resourceIds;
+        try {
+            resourceIds = monitoredResourceIds();
+        } catch (RestClientException e) {
+            LOG.warn("Prometheus not reachable, listing no PlatformResources submodels: {}", e.getMessage());
+            return Page.empty();
+        }
+        var submodels = resourceIds.stream()
+                .map(this::createSubmodel)
+                .flatMap(Optional::stream)
+                .toList();
+        return Page.last(submodels);
+    }
+
+    List<String> monitoredResourceIds() {
+        try {
+            var url = new URI("http", null, prometheusHost, prometheusPort, "/api/v1/label/resource_id/values", null, null);
+            var result = restTemplate.getForObject(url, Map.class);
+            if (result == null || !(result.get("data") instanceof List<?> values)) {
+                return List.of();
+            }
+            return values.stream()
+                    .map(String::valueOf)
+                    .map(this::parseKey)
+                    .flatMap(Optional::stream)
+                    .sorted()
+                    .toList();
+        } catch (URISyntaxException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /** @return the submodel, or empty if Prometheus holds no metrics for the resource */
+    Optional<Submodel> createSubmodel(String resourceId) {
         var objectMapper = new ObjectMapper();
-        var submodel = new PlatformResourcesSubmodel("PlatformResources-" + resourceId);
+        var submodel = new PlatformResourcesSubmodel(submodelId(resourceId));
 
         try {
-            var restTemplate = new RestTemplate();
             var queryUrl = new URI("http", null, prometheusHost, prometheusPort, "/api/v1/query", "query={resource_id=\"" + resourceId + "\"}", null);
             var result = restTemplate.getForObject(queryUrl, VectorResult.class);
 
             if (result.data().result().size() == 0) {
-                LOG.info("No prometheus metrics found for resource '{}', returning empty submodel: ", resourceId);
-                return submodel;
+                LOG.info("No prometheus metrics found for resource '{}', no submodel", resourceId);
+                return Optional.empty();
             }
 
             float memTotalBytes = 1;
@@ -89,19 +167,12 @@ public class PlatformResourcesSubmodelFactory {
                 submodel.setCPULoad(utilizedCPUHistogram.get(utilizedCPUHistogram.size() - 1));
             }
 
-            return submodel;
+            return Optional.of(submodel);
         } catch (JsonProcessingException e) {
             LOG.error(e.getMessage());
             throw new RuntimeException(e);
         } catch (URISyntaxException e) {
             throw new RuntimeException(e);
         }
-    }
-
-    public SubmodelService getSubmodelService(String resourceId) {
-        var submodel = this.createSubmodel(resourceId);
-        var submodelService = new PlatformResourcesSubmodelService(submodel);
-
-        return submodelService;
     }
 }
