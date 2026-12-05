@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.net.URI;
@@ -79,7 +80,14 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
     /** All resources that have a {@code resource_id} label in Prometheus (valid resource ids only). */
     @Override
     public Page<Submodel> listSubmodels(SubmodelFilter filter, PageRequest page, RequestContext ctx) {
-        var submodels = monitoredResourceIds().stream()
+        List<String> resourceIds;
+        try {
+            resourceIds = monitoredResourceIds();
+        } catch (RestClientException e) {
+            LOG.warn("Prometheus not reachable, listing no PlatformResources submodels: {}", e.getMessage());
+            return Page.empty();
+        }
+        var submodels = resourceIds.stream()
                 .map(this::createSubmodel)
                 .flatMap(Optional::stream)
                 .toList();

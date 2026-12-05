@@ -87,6 +87,13 @@ class PlatformResourcesSubmodelProviderTest {
     }
 
     @Test
+    void listsNothingWhenPrometheusIsNotReachable() {
+        var provider = new PlatformResourcesSubmodelProvider("127.0.0.1", 1);
+
+        assertTrue(provider.listSubmodels(null, null, ctx).items().isEmpty());
+    }
+
+    @Test
     void foreignIdIsEmpty() {
         var provider = new PlatformResourcesSubmodelProvider("localhost", 9090);
 
