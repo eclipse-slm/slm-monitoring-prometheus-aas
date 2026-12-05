@@ -39,6 +39,16 @@ public class FakePrometheus implements AutoCloseable {
             exchange.getResponseBody().write(body);
             exchange.close();
         });
+        this.server.createContext("/api/v1/label/resource_id/values", exchange -> {
+            queries.add("label/resource_id/values");
+            var body = (withMetrics
+                    ? "{\"status\":\"success\",\"data\":[\"" + RESOURCE_ID + "\",\"not-a-uuid\"]}"
+                    : "{\"status\":\"success\",\"data\":[]}").getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
         this.server.start();
     }
 

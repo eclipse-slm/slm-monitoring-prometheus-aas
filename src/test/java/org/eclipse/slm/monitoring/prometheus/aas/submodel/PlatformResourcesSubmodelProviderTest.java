@@ -59,15 +59,30 @@ class PlatformResourcesSubmodelProviderTest {
     }
 
     @Test
-    void returnsEmptySubmodelWithoutMetrics() {
+    void hasNoSubmodelWithoutMetrics() {
         try (var prometheus = new FakePrometheus(false)) {
             var provider = new PlatformResourcesSubmodelProvider("127.0.0.1", prometheus.port());
 
-            var submodel = provider.getSubmodel("PlatformResources-" + RESOURCE_ID, ctx).orElseThrow();
-
-            assertEquals("PlatformResources-" + RESOURCE_ID, submodel.getId());
-            assertTrue(submodel.getSubmodelElements().isEmpty());
+            assertTrue(provider.getSubmodel("PlatformResources-" + RESOURCE_ID, ctx).isEmpty());
             assertEquals(1, prometheus.queries().size());
+        }
+    }
+
+    @Test
+    void listsOnlyResourcesWithMetrics() {
+        try (var prometheus = new FakePrometheus(true)) {
+            var provider = new PlatformResourcesSubmodelProvider("127.0.0.1", prometheus.port());
+
+            var page = provider.listSubmodels(null, null, ctx);
+
+            // the label value "not-a-uuid" is skipped
+            assertEquals(1, page.items().size());
+            assertEquals("PlatformResources-" + RESOURCE_ID, page.items().get(0).getId());
+        }
+        try (var prometheus = new FakePrometheus(false)) {
+            var provider = new PlatformResourcesSubmodelProvider("127.0.0.1", prometheus.port());
+
+            assertTrue(provider.listSubmodels(null, null, ctx).items().isEmpty());
         }
     }
 

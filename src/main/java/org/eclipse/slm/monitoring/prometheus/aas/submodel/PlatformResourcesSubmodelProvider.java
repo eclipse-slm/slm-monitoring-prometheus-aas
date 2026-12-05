@@ -3,7 +3,10 @@ package org.eclipse.slm.monitoring.prometheus.aas.submodel;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
+import org.eclipse.slm.aas.core.paging.Page;
+import org.eclipse.slm.aas.core.paging.PageRequest;
 import org.eclipse.slm.aas.server.core.provider.RequestContext;
+import org.eclipse.slm.aas.server.core.provider.SubmodelFilter;
 import org.eclipse.slm.aas.server.core.provider.TypedSubmodelProvider;
 import org.eclipse.slm.monitoring.prometheus.aas.query.RangeVectorResult;
 import org.eclipse.slm.monitoring.prometheus.aas.query.VectorResult;
@@ -23,8 +26,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Serves the PlatformResources submodel of any resource, generated from the metrics Prometheus holds for it. The
- * submodel id is {@code PlatformResources-<resourceId>}.
+ * Serves the PlatformResources submodel of the resources Prometheus holds metrics for, generated from these metrics.
+ * The submodel id is {@code PlatformResources-<resourceId>}. A resource without metrics has no submodel (404) and is
+ * not listed.
  */
 @Component
 public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<String> {
@@ -69,10 +73,39 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
 
     @Override
     protected Optional<Submodel> generate(String resourceId, RequestContext ctx) {
-        return Optional.of(createSubmodel(resourceId));
+        return createSubmodel(resourceId);
     }
 
-    Submodel createSubmodel(String resourceId) {
+    /** All resources that have a {@code resource_id} label in Prometheus (valid resource ids only). */
+    @Override
+    public Page<Submodel> listSubmodels(SubmodelFilter filter, PageRequest page, RequestContext ctx) {
+        var submodels = monitoredResourceIds().stream()
+                .map(this::createSubmodel)
+                .flatMap(Optional::stream)
+                .toList();
+        return Page.last(submodels);
+    }
+
+    List<String> monitoredResourceIds() {
+        try {
+            var url = new URI("http", null, prometheusHost, prometheusPort, "/api/v1/label/resource_id/values", null, null);
+            var result = restTemplate.getForObject(url, Map.class);
+            if (result == null || !(result.get("data") instanceof List<?> values)) {
+                return List.of();
+            }
+            return values.stream()
+                    .map(String::valueOf)
+                    .map(this::parseKey)
+                    .flatMap(Optional::stream)
+                    .sorted()
+                    .toList();
+        } catch (URISyntaxException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /** @return the submodel, or empty if Prometheus holds no metrics for the resource */
+    Optional<Submodel> createSubmodel(String resourceId) {
         var objectMapper = new ObjectMapper();
         var submodel = new PlatformResourcesSubmodel(submodelId(resourceId));
 
@@ -81,8 +114,8 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
             var result = restTemplate.getForObject(queryUrl, VectorResult.class);
 
             if (result.data().result().size() == 0) {
-                LOG.info("No prometheus metrics found for resource '{}', returning empty submodel: ", resourceId);
-                return submodel;
+                LOG.info("No prometheus metrics found for resource '{}', no submodel", resourceId);
+                return Optional.empty();
             }
 
             float memTotalBytes = 1;
@@ -126,7 +159,7 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
                 submodel.setCPULoad(utilizedCPUHistogram.get(utilizedCPUHistogram.size() - 1));
             }
 
-            return submodel;
+            return Optional.of(submodel);
         } catch (JsonProcessingException e) {
             LOG.error(e.getMessage());
             throw new RuntimeException(e);

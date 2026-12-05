@@ -94,6 +94,20 @@ class AasServerHttpTest {
     }
 
     @Test
+    void listsTheMonitoredResources() throws Exception {
+        mvc.perform(get("/submodels"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.length()").value(1))
+                .andExpect(jsonPath("$.result[0].id").value(SUBMODEL_ID));
+    }
+
+    @Test
+    void invalidResourceIdIs404() throws Exception {
+        mvc.perform(get("/submodels/" + encode("PlatformResources-not-a-uuid")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void foreignSubmodelIdIs404() throws Exception {
         mvc.perform(get("/submodels/" + encode("DeviceInfo-" + RESOURCE_ID)))
                 .andExpect(status().isNotFound());

@@ -32,8 +32,10 @@ The service serves a submodel repository (AAS API V3.0, `/submodels`, `/descript
 | URL | `<base>/submodels/<Base64URL(submodel id)>` |
 | Example | `http://localhost:9080/monitoring/aas/submodels/UGxhdGZvcm1SZXNvdXJjZXMt...` |
 
-The submodel is generated on request from the metrics Prometheus holds for the resource (`resource_id` label). If
-Prometheus has none, an empty submodel is returned. The OpenAPI document is at `/v3/api-docs/aas`.
+The submodel is generated on request from the metrics Prometheus holds for the resource (`resource_id` label). The
+resource id must be a UUID. If Prometheus holds no metrics for the resource, there is no submodel (404). `GET
+/submodels` lists the resources that have a `resource_id` label in Prometheus. The OpenAPI document is at
+`/v3/api-docs/aas`.
 
 ## Build
 
