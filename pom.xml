@@ -19,8 +19,8 @@
 		<maven.plugin.dockerfile.version>1.4.10</maven.plugin.dockerfile.version>
 		<maven.plugin.surefire.version>3.5.4</maven.plugin.surefire.version>
 
-		<spring.boot.version>4.1.1</spring.boot.version>
-		<spring-cloud.version>2025.1.2</spring-cloud.version>
+		<spring.boot.version>4.2.0</spring.boot.version>
+		<spring-cloud.version>2026.0.0</spring-cloud.version>
 		<aas.sdk.version>1.1.0-SNAPSHOT</aas.sdk.version>
 		<springdoc.version>3.2.1</springdoc.version>
 
