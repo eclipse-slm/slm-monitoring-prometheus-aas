@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Serves the PlatformResources submodel of any resource, generated from the metrics Prometheus holds for it. The
@@ -52,7 +53,13 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
 
     @Override
     protected Optional<String> parseKey(String resourceId) {
-        return resourceId.isBlank() ? Optional.empty() : Optional.of(resourceId);
+        // Resource ids are UUIDs; anything else is not this provider's id (and never reaches the PromQL query)
+        try {
+            var uuid = UUID.fromString(resourceId);
+            return uuid.toString().equalsIgnoreCase(resourceId) ? Optional.of(uuid.toString()) : Optional.empty();
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     @Override

@@ -28,6 +28,9 @@ class PlatformResourcesSubmodelProviderTest {
 
         assertTrue(provider.handles("PlatformResources-" + RESOURCE_ID));
         assertFalse(provider.handles("PlatformResources-"));
+        assertFalse(provider.handles("PlatformResources-not-a-uuid"));
+        assertFalse(provider.handles("PlatformResources-1-1-1-1-1"));
+        assertFalse(provider.handles("PlatformResources-" + RESOURCE_ID + "\"}"));
         assertFalse(provider.handles("DeviceInfo-" + RESOURCE_ID));
         assertEquals("PlatformResources-" + RESOURCE_ID, provider.submodelId(RESOURCE_ID));
     }
