@@ -1,7 +1,7 @@
 package org.eclipse.slm.monitoring.prometheus.aas.submodel;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.eclipse.slm.aas.core.paging.Page;
 import org.eclipse.slm.aas.core.paging.PageRequest;
@@ -114,7 +114,7 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
 
     /** @return the submodel, or empty if Prometheus holds no metrics for the resource */
     Optional<Submodel> createSubmodel(String resourceId) {
-        var objectMapper = new ObjectMapper();
+        var objectMapper = JsonMapper.builder().build();
         var submodel = new PlatformResourcesSubmodel(submodelId(resourceId));
 
         try {
@@ -168,7 +168,7 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
             }
 
             return Optional.of(submodel);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             LOG.error(e.getMessage());
             throw new RuntimeException(e);
         } catch (URISyntaxException e) {
