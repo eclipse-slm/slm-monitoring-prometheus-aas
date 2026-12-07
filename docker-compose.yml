@@ -7,7 +7,7 @@ services:
       - "8080:8080"
 
   prometheus:
-    image: ghcr.io/eclipse-slm/monitoring-prometheus:v2.43.0
+    image: ghcr.io/eclipse-slm/slm-stack/prometheus:v3.16.0
     networks:
       default:
         aliases:
