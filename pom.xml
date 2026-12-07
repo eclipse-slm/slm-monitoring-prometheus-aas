@@ -21,7 +21,7 @@
 
 		<spring.boot.version>4.2.0</spring.boot.version>
 		<spring-cloud.version>2026.0.0</spring-cloud.version>
-		<aas.sdk.version>1.1.0-SNAPSHOT</aas.sdk.version>
+		<aas.sdk.version>2.0.0-SNAPSHOT</aas.sdk.version>
 		<springdoc.version>3.2.1</springdoc.version>
 
 		<docker.image.skip>false</docker.image.skip>
