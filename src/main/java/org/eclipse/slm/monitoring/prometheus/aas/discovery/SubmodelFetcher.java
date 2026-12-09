@@ -10,12 +10,19 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.Set;
 import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
  * Reads submodels from the endpoint of their descriptor. The service account's token is only sent to the trusted
- * endpoints, so that a descriptor somebody else registered cannot collect it; all other endpoints are read without.
+ * endpoints, so that a descriptor somebody else registered cannot collect it.
+ * <p>
+ * With {@code onlyTrustedSources} (the default) submodels at other endpoints are not read at all: the Submodel
+ * Registry accepts descriptors without authentication, and a descriptor pointing to a forged AID would otherwise make
+ * Prometheus scrape any address. Today all AID submodels come from the Resource Management. Sources on the devices
+ * (resource-self-description-service) need a rule bound to the address of the resource instead (spec, section 15).
  */
 public class SubmodelFetcher {
 
@@ -27,10 +34,20 @@ public class SubmodelFetcher {
 
     private final List<Trusted> trusted;
     private final Supplier<Optional<String>> tokens;
+    private final boolean onlyTrustedSources;
+
+    /** Endpoints already warned about (bounded, so that a flood of descriptors cannot fill the memory or the log). */
+    private final Set<String> warned = ConcurrentHashMap.newKeySet();
 
     public SubmodelFetcher(List<String> trustedEndpoints, Supplier<Optional<String>> tokens) {
+        this(trustedEndpoints, tokens, true);
+    }
+
+    public SubmodelFetcher(List<String> trustedEndpoints, Supplier<Optional<String>> tokens,
+                           boolean onlyTrustedSources) {
         this.trusted = parse(trustedEndpoints);
         this.tokens = tokens;
+        this.onlyTrustedSources = onlyTrustedSources;
     }
 
     static List<Trusted> parse(List<String> entries) {
@@ -63,6 +80,16 @@ public class SubmodelFetcher {
                 .findFirst();
     }
 
+    /** Scheme, host and port of a URL, for the log (no paths of foreign descriptors). */
+    private static String origin(String href) {
+        try {
+            var uri = java.net.URI.create(href);
+            return uri.getScheme() + "://" + uri.getHost() + (uri.getPort() >= 0 ? ":" + uri.getPort() : "");
+        } catch (IllegalArgumentException e) {
+            return "<invalid URL>";
+        }
+    }
+
     /** The URL to read and whether it gets the token. */
     record Resolved(String url, boolean trusted) {
     }
@@ -83,6 +110,14 @@ public class SubmodelFetcher {
             return Optional.empty();
         }
         var resolved = resolve(href.get());
+        if (!resolved.trusted() && onlyTrustedSources) {
+            var origin = origin(href.get());
+            if (warned.size() < 1000 && warned.add(origin)) {
+                LOG.warn("Ignoring AID submodel {} at {}: not a trusted endpoint "
+                        + "(slm.monitoring.discovery.trusted-endpoints)", descriptor.getId(), origin);
+            }
+            return Optional.empty();
+        }
         AuthRequestInterceptor auth = null;
         if (resolved.trusted()) {
             var token = tokens.get();

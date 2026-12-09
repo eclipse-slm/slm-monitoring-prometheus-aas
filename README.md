@@ -81,4 +81,8 @@ HTTP binding and `nosec` security.
   points, never taken from the event.
 - The token of the service account (Keycloak client `prometheus-aas`, role `slm-resource-reader`) is only sent to
   `slm.monitoring.discovery.trusted-endpoints` (`<base>` or `<base>=<base reached from here>`).
+- AID submodels at other endpoints are ignored (warning in the log): the Submodel Registry accepts descriptors
+  without authentication, and a forged AID would make Prometheus scrape any address. Today all AID submodels come
+  from the Resource Management. `slm.monitoring.discovery.only-trusted-sources: false` reads them anyway (only where
+  the registry is protected). Sources on the devices will need a rule bound to the address of the resource.
 - For every resource with targets the PlatformResources submodel is registered (descriptor and shell reference).

@@ -83,6 +83,8 @@ slm:
       aas-repository-url: http://localhost:8081/aas/environment
       # Base URLs of submodel endpoints that get the token of the service account, optionally "=<base reached from here>"
       trusted-endpoints: []
+      # Read AID submodels only from the trusted endpoints (the Submodel Registry has no authentication)
+      only-trusted-sources: true
       page-size: 1000
       fetch-parallelism: 16
       register-platform-resources: true
