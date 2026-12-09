@@ -27,6 +27,8 @@
 		<docker.image.skip>false</docker.image.skip>
 		<docker.image.registry>ghcr.io/eclipse-slm</docker.image.registry>
 		<docker.image.name>slm-monitoring-prometheus-aas</docker.image.name>
+		<!-- feature/fix branches push images tagged with the branch name (CI) -->
+		<docker.image.tag>${project.version}</docker.image.tag>
 	</properties>
 
 	<repositories>
@@ -99,6 +101,26 @@
 		<dependency>
 			<groupId>org.eclipse.slm</groupId>
 			<artifactId>aas.server.spring</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.slm</groupId>
+			<artifactId>aas.model</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.slm</groupId>
+			<artifactId>aas.clients.submodel-registry</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.slm</groupId>
+			<artifactId>aas.clients.shell-repository</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.slm</groupId>
+			<artifactId>aas.clients.submodel-service</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.slm</groupId>
+			<artifactId>aas.clients.events</artifactId>
 		</dependency>
 
 		<!-- Test !-->
@@ -182,7 +204,7 @@
 				<configuration>
 					<useMavenSettingsForAuth>true</useMavenSettingsForAuth>
 					<repository>${docker.image.registry}/${docker.image.name}</repository>
-					<tag>${project.version}</tag>
+					<tag>${docker.image.tag}</tag>
 					<dockerfile>Dockerfile</dockerfile>
 					<contextDirectory>.</contextDirectory>
 					<skipDockerInfo>true</skipDockerInfo>

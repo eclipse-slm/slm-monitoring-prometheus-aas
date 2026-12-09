@@ -8,6 +8,9 @@ services:
 
   prometheus:
     image: ghcr.io/eclipse-slm/slm-stack/prometheus:v3.16.0
+    environment:
+      # HTTP service discovery of prometheus-aas (management port)
+      TARGETS_URL: http://monitoring:9081/actuator/prometheus-targets
     networks:
       default:
         aliases:
