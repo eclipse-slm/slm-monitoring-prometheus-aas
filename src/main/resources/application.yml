@@ -90,6 +90,13 @@ slm:
       token-url: http://localhost:7080/auth/realms/fabos/protocol/openid-connect/token
       client-id: prometheus-aas
       client-secret: ""
+  # Who may read which PlatformResources submodel: the Resource Management decides, with the caller's token
+  access-check:
+    resource-management-url: http://localhost:9010
+    cache-ttl: 30s
+    # keys over the internal URL of Keycloak, issuer = its external URL (in every token)
+    jwk-set-uri: http://localhost:7080/auth/realms/fabos/protocol/openid-connect/certs
+    issuer: http://localhost:7080/auth/realms/fabos
   aas:
     events:
       enabled: false
