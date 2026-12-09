@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - main
+      - 'feature/**'
+      - 'fix/**'
+  pull_request:
+    branches:
+      - main
 
 env:
   MAVEN_CLI_OPTS: "-T 8 -s ci/ci_maven_settings.xml --batch-mode --errors --fail-at-end --show-version --no-transfer-progress -DinstallAtEnd=true -DdeployAtEnd=true"
@@ -36,5 +41,15 @@ jobs:
             }
           ]'
 
-      - name: Build '${{ matrix.build.type }}' with Maven and push Docker Images
+      - name: Build and test (pull request, no image)
+        if: github.event_name == 'pull_request'
+        run: mvn $MAVEN_PROFILES $MAVEN_CLI_OPTS -Ddocker.image.skip=true verify
+
+      - name: Build with Maven and push Docker image (main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: mvn $MAVEN_PROFILES $MAVEN_CLI_OPTS deploy
+
+      # feature/x -> image tag feature-x, so a feature can be installed as a whole via the installer
+      - name: Build with Maven and push Docker image (branch)
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        run: mvn $MAVEN_PROFILES $MAVEN_CLI_OPTS -Ddocker.image.tag="${GITHUB_REF_NAME//\//-}" deploy
