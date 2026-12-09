@@ -90,7 +90,6 @@ slm:
       token-url: http://localhost:7080/auth/realms/fabos/protocol/openid-connect/token
       client-id: prometheus-aas
       client-secret: ""
-      insecure: false
   aas:
     events:
       enabled: false
