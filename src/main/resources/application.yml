@@ -35,7 +35,8 @@ spring:
         port: ${consul.service.port}
         acl-token: ${consul.acl-token}
         register-health-check: true
-        healthCheckPath: ${deployment.path}/actuator/health
+        # actuator runs on the management port, which is neither published nor routed by Traefik
+        health-check-url: http://${consul.service.address}:${management.server.port}/actuator/health
         tags:
           - slm
           - backend
@@ -49,8 +50,10 @@ spring:
           version: ${application.version}
 
 management:
+  server:
+    port: 9081
   endpoints:
-    web.exposure.include: health,info
+    web.exposure.include: health,info,prometheus-targets
   info:
     git.enabled: false
 
@@ -70,3 +73,26 @@ consul:
 prometheus:
   host: "localhost"
   port: 9090
+
+### Discovery of the scrape targets (AID of the resources, see README)
+slm:
+  monitoring:
+    discovery:
+      enabled: true
+      submodel-registry-url: http://localhost:8083/aas/submodel-registry
+      aas-repository-url: http://localhost:8081/aas/environment
+      # Base URLs of submodel endpoints that get the token of the service account, optionally "=<base reached from here>"
+      trusted-endpoints: []
+      page-size: 1000
+      fetch-parallelism: 16
+      register-platform-resources: true
+    keycloak:
+      token-url: http://localhost:7080/auth/realms/fabos/protocol/openid-connect/token
+      client-id: prometheus-aas
+      client-secret: ""
+  aas:
+    events:
+      enabled: false
+      url: tcp://localhost:1884
+      username: prometheus-aas
+      password: ""

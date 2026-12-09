@@ -56,3 +56,18 @@ The application can be configured via `application.properties` or `application.y
 SPDX-License-Identifier: Apache-2.0
 
 Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+## Discovery of scrape targets
+
+prometheus-aas tells Prometheus what to scrape (HTTP service discovery at
+`http://<host>:9081/actuator/prometheus-targets`, management port, not published). The targets come from the
+Asset Interfaces Description (AID) submodels `AssetInterfacesDescription-<resource id>` that the Resource Management
+serves for the resources: every interface with purpose `https://eclipse.dev/slm/aas/purposes/prometheus-metrics`,
+HTTP binding and `nosec` security.
+
+- At start and after every (re)connection to the MQTT broker: full synchronization over the Submodel Registry.
+- In between: submodel events (`sm-repository/+/submodels/+`). The submodel is always read where its descriptor
+  points, never taken from the event.
+- The token of the service account (Keycloak client `prometheus-aas`, role `slm-resource-reader`) is only sent to
+  `slm.monitoring.discovery.trusted-endpoints` (`<base>` or `<base>=<base reached from here>`).
+- For every resource with targets the PlatformResources submodel is registered (descriptor and shell reference).
