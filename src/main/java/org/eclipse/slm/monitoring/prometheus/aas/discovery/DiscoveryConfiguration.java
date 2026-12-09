@@ -68,7 +68,7 @@ public class DiscoveryConfiguration {
 
     @Bean
     public SubmodelFetcher submodelFetcher(DiscoveryProperties properties, ClientCredentialsTokens tokens) {
-        return new SubmodelFetcher(properties.trustedEndpoints(), tokens);
+        return new SubmodelFetcher(properties.trustedEndpoints(), tokens, properties.onlyTrustedSources());
     }
 
     @Bean(destroyMethod = "close")

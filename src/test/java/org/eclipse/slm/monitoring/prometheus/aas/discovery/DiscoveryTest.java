@@ -79,6 +79,38 @@ class DiscoveryTest {
     }
 
     @Test
+    void submodelsOfUntrustedEndpointsAreNotReadByDefault() throws Exception {
+        var json = new org.eclipse.digitaltwin.aas4j.v3.dataformat.json.JsonSerializer()
+                .write(aid("11111111-1111-1111-1111-111111111111",
+                        spec("node_exporter", "10.0.0.1", 9100, List.of(PROM), AidSecurityScheme.NOSEC)));
+        var requests = new java.util.concurrent.atomic.AtomicInteger();
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            requests.incrementAndGet();
+            var body = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        try {
+            var href = "http://127.0.0.1:" + server.getAddress().getPort() + "/submodels/QUlE";
+            var forged = descriptor("AssetInterfacesDescription-forged", href);
+
+            assertThat(new SubmodelFetcher(List.of(), () -> Optional.of("t")).fetch(forged)).isEmpty();
+            assertThat(requests.get()).isZero();
+            // switched off (or the endpoint is trusted): read as before
+            assertThat(new SubmodelFetcher(List.of(), () -> Optional.of("t"), false).fetch(forged)).isPresent();
+            assertThat(new SubmodelFetcher(List.of("http://127.0.0.1:" + server.getAddress().getPort()),
+                    Optional::empty).fetch(forged)).isPresent();
+            assertThat(requests.get()).isEqualTo(2);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void fullSyncThenEventsReadTheSubmodelFromTheRegistryNotFromThePayload() {
         var registry = mock(SubmodelRegistryClient.class);
         var fetcher = mock(SubmodelFetcher.class);
