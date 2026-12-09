@@ -37,6 +37,15 @@ resource id must be a UUID. If Prometheus holds no metrics for the resource, the
 /submodels` lists the resources that have a `resource_id` label in Prometheus. The OpenAPI document is at
 `/v3/api-docs/aas`.
 
+### Access
+
+The AAS API needs a Keycloak token (`Authorization: Bearer`); the OpenAPI documentation and the actuator (management
+port 9081, not published) are open. A caller only gets the PlatformResources submodels of resources it may read; for
+others it gets 404, and `GET /submodels` leaves them out. The Resource Management decides
+(`POST /resources/access-checks`, with the caller's token, via `common.access-check` of slm-common); answers are
+cached for 30 s per token and resource. If the Resource Management cannot be asked, or no access check is configured,
+no submodel is served.
+
 ## Build
 
 ```bash
@@ -49,6 +58,8 @@ The application can be configured via `application.properties` or `application.y
 
 - Server port
 - Prometheus host and port (`prometheus.host`, `prometheus.port`)
+- Access check and tokens (`slm.access-check.resource-management-url`, `slm.access-check.jwk-set-uri` (internal
+  Keycloak URL), `slm.access-check.issuer` (external realm URL, as in the tokens), `slm.access-check.cache-ttl`)
 - Consul service discovery
 
 ## License

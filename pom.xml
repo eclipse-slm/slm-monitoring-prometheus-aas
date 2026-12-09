@@ -22,6 +22,7 @@
 		<spring.boot.version>4.2.0</spring.boot.version>
 		<spring-cloud.version>2026.0.0</spring-cloud.version>
 		<aas.sdk.version>2.0.0-SNAPSHOT</aas.sdk.version>
+		<slm.common.version>1.0.0-SNAPSHOT</slm.common.version>
 		<springdoc.version>3.2.1</springdoc.version>
 
 		<docker.image.skip>false</docker.image.skip>
@@ -91,6 +92,20 @@
 		</dependency>
 
 		<!-- OpenAPI !-->
+		<!-- Security: Keycloak tokens of the callers, access check at the Resource Management -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.slm</groupId>
+			<artifactId>common.access-check</artifactId>
+			<version>${slm.common.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
@@ -127,6 +142,11 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

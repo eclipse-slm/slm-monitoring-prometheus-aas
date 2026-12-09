@@ -8,6 +8,8 @@ import org.eclipse.slm.aas.core.paging.PageRequest;
 import org.eclipse.slm.aas.server.core.provider.RequestContext;
 import org.eclipse.slm.aas.server.core.provider.SubmodelFilter;
 import org.eclipse.slm.aas.server.core.provider.TypedSubmodelProvider;
+import org.eclipse.slm.common.accesscheck.ResourceAccessClient;
+import org.springframework.beans.factory.ObjectProvider;
 import org.eclipse.slm.monitoring.prometheus.aas.query.RangeVectorResult;
 import org.eclipse.slm.monitoring.prometheus.aas.query.VectorResult;
 import org.slf4j.Logger;
@@ -30,6 +32,10 @@ import java.util.UUID;
  * Serves the PlatformResources submodel of the resources Prometheus holds metrics for, generated from these metrics.
  * The submodel id is {@code PlatformResources-<resourceId>}. A resource without metrics has no submodel (404) and is
  * not listed.
+ * <p>
+ * Only callers who may read the resource get its submodel, others get 404 and do not see it in the list; the
+ * Resource Management decides ({@link ResourceAccessClient}, with the caller's token). Without a configured access
+ * check ({@code slm.access-check.resource-management-url}) no submodel is served.
  */
 @Component
 public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<String> {
@@ -42,18 +48,27 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
     private final int prometheusPort;
     private final RestTemplate restTemplate;
 
+    private final ResourceAccessClient resourceAccess;
+
     @Autowired
     PlatformResourcesSubmodelProvider(
             @Value("${prometheus.host}") String prometheusHost,
-            @Value("${prometheus.port}") int prometheusPort) {
-        this(prometheusHost, prometheusPort, new RestTemplate());
+            @Value("${prometheus.port}") int prometheusPort,
+            ObjectProvider<ResourceAccessClient> resourceAccess) {
+        this(prometheusHost, prometheusPort, new RestTemplate(), resourceAccess.getIfAvailable());
+        if (this.resourceAccess == null) {
+            LOG.warn("No access check configured (slm.access-check.resource-management-url): serving no "
+                    + "PlatformResources submodels");
+        }
     }
 
-    PlatformResourcesSubmodelProvider(String prometheusHost, int prometheusPort, RestTemplate restTemplate) {
+    PlatformResourcesSubmodelProvider(String prometheusHost, int prometheusPort, RestTemplate restTemplate,
+                                      ResourceAccessClient resourceAccess) {
         super(ID_PREFIX);
         this.prometheusHost = prometheusHost;
         this.prometheusPort = prometheusPort;
         this.restTemplate = restTemplate;
+        this.resourceAccess = resourceAccess;
     }
 
     @Override
@@ -74,6 +89,11 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
 
     @Override
     protected Optional<Submodel> generate(String resourceId, RequestContext ctx) {
+        // 404 like a resource without metrics: the answer does not tell which resources exist
+        if (resourceAccess == null
+                || !resourceAccess.mayRead(ctx.bearerToken().orElse(null), UUID.fromString(resourceId))) {
+            return Optional.empty();
+        }
         return createSubmodel(resourceId);
     }
 
@@ -87,7 +107,13 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
             LOG.warn("Prometheus not reachable, listing no PlatformResources submodels: {}", e.getMessage());
             return Page.empty();
         }
-        var submodels = resourceIds.stream()
+        if (resourceAccess == null) {
+            return Page.empty();
+        }
+        // one access check for the whole list, before the metrics of each resource are queried
+        var readable = resourceAccess.filterReadable(ctx.bearerToken().orElse(null), resourceIds,
+                id -> Optional.of(UUID.fromString(id)));
+        var submodels = readable.stream()
                 .map(this::createSubmodel)
                 .flatMap(Optional::stream)
                 .toList();
