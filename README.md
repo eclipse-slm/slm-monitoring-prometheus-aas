@@ -37,6 +37,9 @@ resource id must be a UUID. If Prometheus holds no metrics for the resource, the
 /submodels` lists the resources that have a `resource_id` label in Prometheus. The OpenAPI document is at
 `/v3/api-docs/aas`.
 
+The memory and CPU histograms cover the last 10 minutes with one value per minute: Prometheus scrapes the resources
+every 60 s and keeps only the node_exporter metrics this service queries (`slm-stack/prometheus/prometheus.yml`).
+
 ### Access
 
 The AAS API needs a Keycloak token (`Authorization: Bearer`); the OpenAPI documentation and the actuator (management
