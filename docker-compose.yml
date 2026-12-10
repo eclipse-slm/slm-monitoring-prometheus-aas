@@ -1,19 +1,26 @@
-version: '3'
-
+# Local test setup: prometheus-aas built from this checkout plus the Prometheus image of the SLM stack, which takes its
+# scrape targets from prometheus-aas (HTTP service discovery, TARGETS_URL). Without the rest of the SLM (Consul,
+# Keycloak, AAS registry/repository, Resource Management) the target list stays empty and the AAS API serves nothing,
+# but the discovery between the two runs as in an installation (there: role monitoring of ansible-collection-slm).
+#
+#   mvn -DskipTests -Ddocker.image.skip=true package
+#   docker compose up --build
+#
+# CI: .github/workflows/compose.yml
 services:
   monitoring:
-    image: ghcr.io/eclipse-slm/slm-monitoring-prometheus-aas:1.0.0-SNAPSHOT
+    build: .
+    image: slm-monitoring-prometheus-aas:local
+    environment:
+      # no Consul next to this compose
+      SPRING_CLOUD_CONSUL_ENABLED: "false"
     ports:
-      - "8080:8080"
+      - "9080:9080"
 
   prometheus:
     image: ghcr.io/eclipse-slm/slm-stack/prometheus:v3.16.0
     environment:
       # HTTP service discovery of prometheus-aas (management port)
       TARGETS_URL: http://monitoring:9081/actuator/prometheus-targets
-    networks:
-      default:
-        aliases:
-          - prometheus
     ports:
       - "9090:9090"
