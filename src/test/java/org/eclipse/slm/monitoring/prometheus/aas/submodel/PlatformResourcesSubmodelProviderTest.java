@@ -96,6 +96,11 @@ class PlatformResourcesSubmodelProviderTest {
 
             assertEquals(3, prometheus.queries().size());
             assertEquals("{resource_id=\"" + RESOURCE_ID + "\"}", prometheus.queries().get(0));
+            // Scrape interval 60 s: histograms over 10 minutes, irate() over a window with at least two samples
+            assertEquals("node_memory_MemAvailable_bytes{resource_id=\"" + RESOURCE_ID + "\"}[10m]",
+                    prometheus.queries().get(1));
+            assertEquals("(100-(avg(irate(node_cpu_seconds_total{mode=\"idle\", resource_id=\"" + RESOURCE_ID
+                    + "\"}[3m]))*100))[10m:1m]", prometheus.queries().get(2));
         }
     }
 

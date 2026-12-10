@@ -42,6 +42,15 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
 
     public static final String ID_PREFIX = "PlatformResources-";
 
+    /**
+     * Time span of the memory and CPU histograms. Prometheus scrapes the resources every 60 s (job {@code slm} of
+     * slm-stack/prometheus), so the histograms hold one value per minute.
+     */
+    static final String HISTORY = "10m";
+    static final String HISTORY_STEP = "1m";
+    /** Window of irate(): at least two samples at a scrape interval of 60 s (range selectors are left-open). */
+    static final String RATE_WINDOW = "3m";
+
     private final static Logger LOG = LoggerFactory.getLogger(PlatformResourcesSubmodelProvider.class);
 
     private final String prometheusHost;
@@ -165,7 +174,7 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
                 }
             }
 
-            queryUrl = new URI("http", null, prometheusHost, prometheusPort, "/api/v1/query", "query=node_memory_MemAvailable_bytes{resource_id=\"" + resourceId + "\"}[1m]", null);
+            queryUrl = new URI("http", null, prometheusHost, prometheusPort, "/api/v1/query", "query=node_memory_MemAvailable_bytes{resource_id=\"" + resourceId + "\"}[" + HISTORY + "]", null);
             var rangeResult = restTemplate.getForObject(queryUrl, RangeVectorResult.class);
             if (rangeResult.data().result().size() > 0) {
                 RangeVectorResult.Data.Vector vector = rangeResult.data().result().get(0);
@@ -179,7 +188,7 @@ public class PlatformResourcesSubmodelProvider extends TypedSubmodelProvider<Str
                 submodel.setAllocatedMemory(allocatedMemoryHistogram.get(allocatedMemoryHistogram.size() - 1));
             }
 
-            queryUrl = new URI("http", null, prometheusHost, prometheusPort, "/api/v1/query", "query=(100-(avg(irate(node_cpu_seconds_total{mode=\"idle\", resource_id=\"" + resourceId + "\"}[1m]))*100))[1m:1s]", null);
+            queryUrl = new URI("http", null, prometheusHost, prometheusPort, "/api/v1/query", "query=(100-(avg(irate(node_cpu_seconds_total{mode=\"idle\", resource_id=\"" + resourceId + "\"}[" + RATE_WINDOW + "]))*100))[" + HISTORY + ":" + HISTORY_STEP + "]", null);
             rangeResult = restTemplate.getForObject(queryUrl, RangeVectorResult.class);
             if (rangeResult.data().result().size() > 0) {
                 RangeVectorResult.Data.Vector vector = rangeResult.data().result().get(0);
