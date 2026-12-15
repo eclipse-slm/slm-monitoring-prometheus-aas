@@ -5,7 +5,7 @@
 
 	<groupId>org.eclipse.slm</groupId>
 	<artifactId>slm-monitoring-prometheus-aas</artifactId>
-	<version>1.0.1</version>
+	<version>1.0.2-SNAPSHOT</version>
 	<description>Prometheus AAS API for Eclipse SLM</description>
 
 	<properties>
