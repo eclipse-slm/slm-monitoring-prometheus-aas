@@ -1,8 +1,8 @@
 package org.eclipse.slm.monitoring.prometheus.aas.discovery;
 
 import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
-import org.eclipse.slm.aas.model.aid.AidInterface;
-import org.eclipse.slm.aas.model.aid.AidReader;
+import org.eclipse.slm.aas.submodeltemplates.aid.AidInterface;
+import org.eclipse.slm.aas.submodeltemplates.aid.AidReader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,7 +18,7 @@ public final class AidTargets {
 
     public static final String ID_PREFIX = "AssetInterfacesDescription-";
     public static final String PURPOSE_PROMETHEUS_METRICS = "https://eclipse.dev/slm/aas/purposes/prometheus-metrics";
-    static final String HTTP_BINDING = org.eclipse.slm.aas.model.aid.AidSemantics.PROTOCOL_HTTP;
+    static final String HTTP_BINDING = org.eclipse.slm.aas.submodeltemplates.aid.AidSemantics.PROTOCOL_HTTP;
     static final String DEFAULT_METRICS_PATH = "/metrics";
 
     private AidTargets() {
