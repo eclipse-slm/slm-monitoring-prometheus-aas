@@ -21,7 +21,7 @@
 
 		<spring.boot.version>4.2.0</spring.boot.version>
 		<spring-cloud.version>2026.0.0</spring-cloud.version>
-		<aas.sdk.version>2.1.0-SNAPSHOT</aas.sdk.version>
+		<aas.sdk.version>2.1.0</aas.sdk.version>
 		<slm.common.version>1.0.0</slm.common.version>
 		<springdoc.version>3.2.1</springdoc.version>
 
