@@ -10,10 +10,10 @@ import org.eclipse.slm.aas.clients.shellrepository.AasRepositoryClient;
 import org.eclipse.slm.aas.clients.shellservice.AasServiceClient;
 import org.eclipse.slm.aas.clients.submodelregistry.SubmodelRegistryClient;
 import org.eclipse.slm.aas.core.events.SubmodelRepositoryTopics.Type;
-import org.eclipse.slm.aas.model.aid.AidInterfaceSpec;
-import org.eclipse.slm.aas.model.aid.AidProtocol;
-import org.eclipse.slm.aas.model.aid.AidSecurityScheme;
-import org.eclipse.slm.aas.model.aid.AidSubmodelBuilder;
+import org.eclipse.slm.aas.submodeltemplates.aid.AidInterfaceSpec;
+import org.eclipse.slm.aas.submodeltemplates.aid.AidProtocol;
+import org.eclipse.slm.aas.submodeltemplates.aid.AidSecurityScheme;
+import org.eclipse.slm.aas.submodeltemplates.aid.AidSubmodelBuilder;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
