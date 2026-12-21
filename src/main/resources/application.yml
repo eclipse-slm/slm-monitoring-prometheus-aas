@@ -99,6 +99,9 @@ slm:
     # keys over the internal URL of Keycloak, issuer = its external URL (in every token)
     jwk-set-uri: http://localhost:7080/auth/realms/fabos/protocol/openid-connect/certs
     issuer: http://localhost:7080/auth/realms/fabos
+    # Audiences of which a token must contain one (Keycloak client id of this service, the installation sets
+    # prometheus-aas); empty: the audience is not checked (a warning is logged)
+    audiences: []
   aas:
     events:
       enabled: false

@@ -63,6 +63,9 @@ The application can be configured via `application.properties` or `application.y
 - Prometheus host and port (`prometheus.host`, `prometheus.port`)
 - Access check and tokens (`slm.access-check.resource-management-url`, `slm.access-check.jwk-set-uri` (internal
   Keycloak URL), `slm.access-check.issuer` (external realm URL, as in the tokens), `slm.access-check.cache-ttl`)
+- Audience of the tokens (`slm.access-check.audiences`): a token must contain one of them in `aud`, otherwise the
+  request is answered with 401; the installation sets the Keycloak client id `prometheus-aas`, which the callers'
+  clients (`ui`) get as audience by a mapper. Empty: not checked.
 - Consul service discovery
 
 ## License
