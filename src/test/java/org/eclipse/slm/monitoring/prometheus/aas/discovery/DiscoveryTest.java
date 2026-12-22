@@ -42,8 +42,17 @@ class DiscoveryTest {
     }
 
     static AidInterfaceSpec spec(String idShort, String host, int port, List<String> purposes, AidSecurityScheme security) {
+        return spec(idShort, host, port, purposes, security, "capability:node-exporter");
+    }
+
+    static AidInterfaceSpec spec(String idShort, String host, int port, List<String> purposes, AidSecurityScheme security,
+                                 String source) {
+        var qualifiers = source == null ? List.<org.eclipse.digitaltwin.aas4j.v3.model.Qualifier>of()
+                : List.<org.eclipse.digitaltwin.aas4j.v3.model.Qualifier>of(new org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultQualifier.Builder()
+                .type(AidTargets.SOURCE_QUALIFIER_TYPE)
+                .valueType(org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd.STRING).value(source).build());
         return new AidInterfaceSpec(idShort, "node_exporter", AidProtocol.HTTP, host, port, "/metrics", "text/plain",
-                purposes, security, List.of());
+                purposes, security, qualifiers, List.of());
     }
 
     static SubmodelDescriptor descriptor(String id, String href) {
@@ -63,6 +72,17 @@ class DiscoveryTest {
 
         assertThat(targets).containsExactly(new ScrapeTarget(resource, "http", "[fd00::5]:9100", "/metrics", "node_exporter"));
         assertThat(AidTargets.of(aid("not-a-uuid", spec("a__b", "h", 1, List.of(PROM), AidSecurityScheme.NOSEC)))).isEmpty();
+    }
+
+    @Test
+    void onlyInterfacesThatACapabilityReportedBecomeTargets() {
+        var resource = UUID.randomUUID().toString();
+        var targets = AidTargets.of(aid(resource,
+                spec("a__metrics", "10.0.0.5", 9100, List.of(PROM), AidSecurityScheme.NOSEC, "capability:node-exporter"),
+                spec("device__m", "10.9.9.9", 9100, List.of(PROM), AidSecurityScheme.NOSEC, "resource-api"),
+                spec("b__metrics", "10.9.9.8", 9100, List.of(PROM), AidSecurityScheme.NOSEC, null)));
+
+        assertThat(targets).extracting(ScrapeTarget::hostPort).containsExactly("10.0.0.5:9100");
     }
 
     @Test

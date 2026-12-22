@@ -19,6 +19,10 @@ public final class AidTargets {
     public static final String ID_PREFIX = "AssetInterfacesDescription-";
     public static final String PURPOSE_PROMETHEUS_METRICS = "https://eclipse.dev/slm/aas/purposes/prometheus-metrics";
     static final String HTTP_BINDING = org.eclipse.slm.aas.submodeltemplates.aid.AidSemantics.PROTOCOL_HTTP;
+    /** Type of the qualifier that tells where an interface comes from (slm-common: {@code ProvidedServicesAid}). */
+    static final String SOURCE_QUALIFIER_TYPE = "SLM/Source";
+    /** Only interfaces that a capability reports are scraped; interfaces entered at the resource (e.g. {@code resource-api}) are not. */
+    static final String CAPABILITY_SOURCE_PREFIX = "capability:";
     static final String DEFAULT_METRICS_PATH = "/metrics";
 
     private AidTargets() {
@@ -40,7 +44,8 @@ public final class AidTargets {
 
     /**
      * The targets of the interfaces with purpose {@code prometheus-metrics}, HTTP binding, an http(s) base and no
-     * security other than {@code nosec}. Other interfaces are skipped.
+     * security other than {@code nosec}, that a capability reported (source {@code capability:*}). Other interfaces are
+     * skipped: defense in depth, so that an interface entered at a resource never makes the monitoring request an address.
      */
     public static List<ScrapeTarget> of(Submodel submodel) {
         var resourceId = resourceId(submodel.getId());
@@ -56,6 +61,11 @@ public final class AidTargets {
 
     private static Optional<ScrapeTarget> target(String resourceId, AidInterface itf) {
         if (!itf.hasSupplementalSemanticId(PURPOSE_PROMETHEUS_METRICS)) {
+            return Optional.empty();
+        }
+        var source = itf.qualifierValue(SOURCE_QUALIFIER_TYPE).orElse("");
+        if (!source.startsWith(CAPABILITY_SOURCE_PREFIX)) {
+            LOG.warn("Skipping interface {} of resource {}: source '{}' is not a capability", itf.idShort(), resourceId, source);
             return Optional.empty();
         }
         if (!itf.hasSupplementalSemanticId(HTTP_BINDING)) {
