@@ -15,7 +15,7 @@ This project exposes Prometheus monitoring metrics through an AAS (Asset Adminis
 
 ## Technology Stack
 
-- **Java 21**
+- **Java 25**
 - **Spring Boot 4.1.x**
 - **Spring Cloud 2025.1.x**
 - **AAS SDK** (`aas.server.spring`, `aas.bom` 1.1.x) for the AAS HTTP API
